@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Shia Quran & Tafseer HTTP / SSE MCP Server (v1.3.0)
+Shia Quran & Tafseer HTTP / SSE MCP Server (v1.4.0)
 Supports both JSON-RPC via HTTP POST (Streamable HTTP) and Server-Sent Events (SSE).
 Implements the complete 14-tool suite from https://mcp.quran.ai/documentation#available-tools
 plus the 3 classic Shia Quran MCP tools (17 tools across 5 groups).
@@ -22,14 +22,15 @@ import os
 
 import builder
 import jawadi_loader
+import anwar_loader
 
 DB_PATH = Path(os.environ.get("DB_PATH", Path(__file__).parent / "quran_shia.db"))
 PORT = int(os.environ.get("PORT", 8080))
 HOST = os.environ.get("HOST", "0.0.0.0")
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 SUPPORTED_PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 UPSTREAM_QURAN_AI_URL = os.environ.get("UPSTREAM_QURAN_AI_URL", "https://mcp.quran.ai")
-GROUNDING_NONCE = "quran-shia-grounding-v1.3"
+GROUNDING_NONCE = "quran-shia-grounding-v1.4"
 
 GROUNDING_NOTICE = (
     "CRITICAL DISPLAY RULE: Always render the full verbatim 'arabic' verse text "
@@ -43,6 +44,7 @@ GROUNDING_RULES_MARKDOWN = (
     "translation, or Tafseer commentary, you MUST visibly display the exact Arabic verse text (`arabic`) at the top "
     "of your output without altering letters, diacritics, or waqf marks. Never omit, truncate, or reconstruct Quranic Arabic from memory.\n"
     "2. **Verbatim Translations**: Preserve Allama Syed Zeeshan Haider Jawadi's translation (`ur.jawadi` from Tanzil.net under CC BY-NC-ND 3.0), "
+    "Allama Hussain Bakhsh Jara's *Tafsir Anwar-ul-Najaf* translation (`ur.anwar`), "
     "Allama Sheikh Mohsin Ali Najafi's *Balagh ul Quran*, and Maulana Syed Safdar Hussain Najafi's translation accurately with explicit attribution.\n"
     "3. **Source-Grounded Shia Tafseer**: Distinguish clearly between *Tafseer al-Kauthar* (Allama Sheikh Mohsin Ali Najafi) "
     "and *Tafseer e Namoona* (Grand Ayatollah Naser Makarem Shirazi), and cite the verse key (`surah:ayah`) and source URL.\n"
@@ -141,7 +143,7 @@ TOOLS = [
         "name": "search_quran",
         "description": (
             "Search semantically and lexically across Quran Arabic text (diacritics-insensitive) with optional Shia "
-            "and English translations attached (Allama Jawadi, Balagh ul Quran, Tafseer e Namoona, English)."
+            "and English translations attached (Allama Jawadi, Anwar-ul-Najaf / Allama Hussain Bakhsh Jara, Balagh ul Quran, Tafseer e Namoona, English)."
         ),
         "inputSchema": {
             "type": "object",
@@ -149,7 +151,7 @@ TOOLS = [
                 "query": {"type": "string", "description": "Search query in Arabic, Urdu, or English (e.g., 'patience', 'الصبر', 'آية الكرسي')."},
                 "surah": {"type": "integer", "description": "Optional Surah number (1-114) to restrict search to a specific chapter."},
                 "translations": {
-                    "description": "Translation control: None, 'auto' (default), 'all', 'jawadi', 'balagh', 'namoona', 'ur', 'en', or list of edition IDs."
+                    "description": "Translation control: None, 'auto' (default), 'all', 'jawadi', 'anwar', 'balagh', 'namoona', 'ur', 'en', or list of edition IDs."
                 },
                 "intent": {
                     "type": "string",
@@ -249,7 +251,8 @@ TOOLS = [
         "description": (
             "Fetch Quranic verses with verbatim Tanzil Arabic text ('arabic') and Urdu/English translations from "
             "Balagh ul Quran (Allama Sheikh Mohsin Ali Najafi), Tafseer e Namoona "
-            "(Maulana Syed Safdar Hussain Najafi), and Allama Syed Zeeshan Haider Jawadi (Tanzil.net). "
+            "(Maulana Syed Safdar Hussain Najafi), Allama Syed Zeeshan Haider Jawadi (Tanzil.net), and "
+            "Tafsir Anwar-ul-Najaf (Allama Hussain Bakhsh Jara). "
             "Accepts 'ayahs' ('2:255', '2:255-257', or list) or 'surah' and optional 'ayah'."
         ),
         "inputSchema": {
@@ -262,12 +265,12 @@ TOOLS = [
                 },
                 "edition": {
                     "type": "string",
-                    "enum": ["all", "balagh", "namoona", "jawadi", "en", "ur"],
+                    "enum": ["all", "balagh", "namoona", "jawadi", "anwar", "en", "ur"],
                     "description": "Translation source (default: 'all')",
                     "default": "all"
                 },
                 "editions": {
-                    "description": "Optional edition identifier(s): 'all', 'jawadi', 'balagh', 'namoona', 'en', 'ur', or list."
+                    "description": "Optional edition identifier(s): 'all', 'jawadi', 'anwar', 'balagh', 'namoona', 'en', 'ur', or list."
                 },
                 "continuation": {"type": "string", "description": "Optional pagination continuation token."},
                 "grounding_nonce": {"type": "string", "description": "Optional grounding nonce from fetch_grounding_rules."}
@@ -277,8 +280,8 @@ TOOLS = [
     {
         "name": "search_translation",
         "description": (
-            "Search translation text directly across Allama Jawadi (ur.jawadi), Balagh ul Quran, Tafseer e Namoona, "
-            "and English translations when edition filtering matters."
+            "Search translation text directly across Allama Jawadi (ur.jawadi), Tafsir Anwar-ul-Najaf (ur.anwar, "
+            "Allama Hussain Bakhsh Jara), Balagh ul Quran, Tafseer e Namoona, and English translations when edition filtering matters."
         ),
         "inputSchema": {
             "type": "object",
@@ -286,7 +289,7 @@ TOOLS = [
                 "query": {"type": "string", "description": "Search query in Urdu, English, or Arabic."},
                 "surah": {"type": "integer", "description": "Optional Surah number (1-114) to restrict search to a specific chapter."},
                 "editions": {
-                    "description": "Edition filter: 'auto' (default), 'all', 'jawadi', 'balagh', 'namoona', 'ur', 'en', or list."
+                    "description": "Edition filter: 'auto' (default), 'all', 'jawadi', 'anwar', 'balagh', 'namoona', 'ur', 'en', or list."
                 },
                 "intent": {"type": "string", "description": "Optional search intent telemetry label."},
                 "continuation": {"type": "string", "description": "Optional pagination continuation token."},
@@ -298,7 +301,7 @@ TOOLS = [
         "name": "search_verses",
         "description": (
             "Search for keywords across Arabic text (diacritics-insensitive), Balagh ul Quran, "
-            "Tafseer e Namoona, Allama Jawadi translations, footnotes, and Tafseer commentary. "
+            "Tafseer e Namoona, Allama Jawadi, and Tafsir Anwar-ul-Najaf (Allama Hussain Bakhsh Jara) translations, footnotes, and Tafseer commentary. "
             "Returns matching verses with full 'arabic' text. Always show the 'arabic' text in results."
         ),
         "inputSchema": {
@@ -307,7 +310,7 @@ TOOLS = [
                 "query": {"type": "string", "description": "Search keyword (Arabic, Urdu, or English)"},
                 "edition": {
                     "type": "string",
-                    "enum": ["all", "balagh", "namoona", "jawadi"],
+                    "enum": ["all", "balagh", "namoona", "jawadi", "anwar"],
                     "default": "all"
                 },
                 "surah": {"type": "integer", "description": "Optional Surah number (1-114) filter."}
@@ -353,7 +356,7 @@ TOOLS = [
         "name": "fetch_word_concordance",
         "description": (
             "Find related occurrences across the Quran by exact stem, lemma, or root, enriched with canonical "
-            "Tanzil Arabic text and Shia translations (Jawadi, Balagh ul Quran, Tafseer e Namoona)."
+            "Tanzil Arabic text and Shia translations (Jawadi, Anwar-ul-Najaf, Balagh ul Quran, Tafseer e Namoona)."
         ),
         "inputSchema": {
             "type": "object",
@@ -757,6 +760,14 @@ def _fetch_shia_verse_bundle(conn, surah, ayah):
     arow = cur.fetchone()
     cur.execute("SELECT text FROM translation_jawadi WHERE surah = ? AND ayah = ?", (surah, ayah))
     jrow = cur.fetchone()
+    anwar_text = ""
+    try:
+        cur.execute("SELECT text FROM translation_anwar WHERE surah = ? AND ayah = ?", (surah, ayah))
+        anrow = cur.fetchone()
+        if anrow and anrow["text"]:
+            anwar_text = anrow["text"]
+    except sqlite3.OperationalError:
+        pass
     cur.execute("SELECT * FROM verses WHERE surah = ? AND ayah = ?", (surah, ayah))
     vrow = cur.fetchone()
 
@@ -768,6 +779,7 @@ def _fetch_shia_verse_bundle(conn, surah, ayah):
         "ayah": ayah,
         "arabic": arabic,
         "translation_jawadi": jrow["text"] if jrow else "",
+        "translation_anwar": anwar_text,
         "translation_balagh": vrow["trans_balagh"] if vrow else "",
         "footnotes_balagh": vrow["footnotes_balagh"] if vrow else "",
         "translation_namoona": vrow["trans_namoona"] if vrow else "",
@@ -861,6 +873,17 @@ def execute_tool(name, args):
                     "source_url": "https://tanzil.net/trans/ur.jawadi",
                     "license": "CC BY-NC-ND 3.0 (Verbatim text with attribution to Tanzil.net)",
                     "description": "Verbatim Urdu translation by Allama Syed Zeeshan Haider Jawadi."
+                },
+                {
+                    "edition_id": "ur.anwar",
+                    "code": "anwar",
+                    "edition_type": "translation",
+                    "lang": "ur",
+                    "name": "ترجمہ تفسیر انوار النجف (Tafsir Anwar-ul-Najaf)",
+                    "author": "Allama Hussain Bakhsh Jara (علامہ حسین بخش جاڑا)",
+                    "source_url": "https://ur.wikishia.net/view/%D8%AD%D8%B3%DB%8C%D9%86_%D8%A8%D8%AE%D8%B4_%D8%AC%D8%A7%DA%91%D8%A7",
+                    "license": "Scholarly non-commercial edition digitized from Tafsir Anwar-ul-Najaf fi Asrar al-Mushaf",
+                    "description": "Verbatim interlinear Urdu Quran translation from Tafsir Anwar-ul-Najaf fi Asrar al-Mushaf by Allama Hussain Bakhsh Jara."
                 },
                 {
                     "edition_id": "balagh",
@@ -1019,6 +1042,7 @@ def execute_tool(name, args):
         # ------------------------------------------------------------------
         elif name == "fetch_translation":
             jawadi_loader.ensure_loaded(conn, db_path=DB_PATH)
+            anwar_loader.ensure_loaded(conn, db_path=DB_PATH)
             raw_ed = args.get("editions") or args.get("edition") or "all"
             if isinstance(raw_ed, list):
                 ed_list = [str(x).lower().strip() for x in raw_ed]
@@ -1029,9 +1053,11 @@ def execute_tool(name, args):
             norm_eds = set()
             for e in ed_list:
                 if e in ("all", "auto", "ur"):
-                    norm_eds.update(["jawadi", "balagh", "namoona", "en"])
+                    norm_eds.update(["jawadi", "anwar", "balagh", "namoona", "en"])
                 elif e in ("jawadi", "ur.jawadi", "ur-jawadi"):
                     norm_eds.add("jawadi")
+                elif e in ("anwar", "ur.anwar", "ur-anwar", "jara", "anwar-e-najaf", "anwar-ul-najaf", "anwar_najaf"):
+                    norm_eds.add("anwar")
                 elif e in ("balagh", "ur-balagh"):
                     norm_eds.add("balagh")
                 elif e in ("namoona", "ur-namoona"):
@@ -1040,7 +1066,7 @@ def execute_tool(name, args):
                     norm_eds.add("en")
                 else:
                     raise ValueError(
-                        f"Invalid edition '{e}': must be one of 'all', 'balagh', 'namoona', 'jawadi', 'en', 'ur'."
+                        f"Invalid edition '{e}': must be one of 'all', 'balagh', 'namoona', 'jawadi', 'anwar', 'en', 'ur'."
                     )
 
             refs = parse_ayah_references(
@@ -1049,7 +1075,7 @@ def execute_tool(name, args):
                 ayah=args.get("ayah"),
             )
             touched_surahs = sorted({s for s, _ in refs})
-            if norm_eds != {"jawadi"}:
+            if not norm_eds.issubset({"jawadi", "anwar"}):
                 for s_num in touched_surahs:
                     _ensure_surah_cached(conn, s_num)
 
@@ -1078,6 +1104,9 @@ def execute_tool(name, args):
                 if "jawadi" in norm_eds:
                     entry["translation_jawadi"] = b["translation_jawadi"]
                     by_edition["jawadi"].append({"ayah": vk, "arabic": b["arabic"], "text": b["translation_jawadi"]})
+                if "anwar" in norm_eds:
+                    entry["translation_anwar"] = b["translation_anwar"]
+                    by_edition["anwar"].append({"ayah": vk, "arabic": b["arabic"], "text": b["translation_anwar"]})
                 if "en" in norm_eds:
                     by_edition["en"].append({"ayah": vk, "arabic": b["arabic"], "text": b["english"]})
                 results.append(entry)
@@ -1086,6 +1115,8 @@ def execute_tool(name, args):
             sources = {"arabic": jawadi_loader.ARABIC_ATTRIBUTION}
             if "jawadi" in norm_eds:
                 sources["jawadi"] = jawadi_loader.ATTRIBUTION
+            if "anwar" in norm_eds:
+                sources["anwar"] = anwar_loader.ATTRIBUTION
             return {
                 "surah": first_surah,
                 "ayahs": ayah_keys,
@@ -1107,6 +1138,7 @@ def execute_tool(name, args):
         # ------------------------------------------------------------------
         elif name in ("fetch_tafseer", "fetch_tafsir"):
             jawadi_loader.ensure_loaded(conn, db_path=DB_PATH)
+            anwar_loader.ensure_loaded(conn, db_path=DB_PATH)
             raw_src = args.get("editions") or args.get("source") or "all"
             if isinstance(raw_src, list):
                 src_list = [str(x).lower().strip() for x in raw_src]
@@ -1147,6 +1179,7 @@ def execute_tool(name, args):
                     "translation_balagh": b["translation_balagh"],
                     "translation_namoona": b["translation_namoona"],
                     "translation_jawadi": b["translation_jawadi"],
+                    "translation_anwar": b["translation_anwar"],
                     "english": b["english"],
                 }
                 if want_kauthar:
@@ -1207,6 +1240,7 @@ def execute_tool(name, args):
             primary["sources"] = {
                 "arabic": jawadi_loader.ARABIC_ATTRIBUTION,
                 "jawadi": jawadi_loader.ATTRIBUTION,
+                "anwar": anwar_loader.ATTRIBUTION,
             }
             return primary
 
@@ -1227,11 +1261,15 @@ def execute_tool(name, args):
                 ed_str = str(raw_ed).lower().strip()
             if ed_str in ("auto", "ur", "en", "none"):
                 edition = "all"
-            elif ed_str in ("all", "balagh", "namoona", "jawadi"):
+            elif ed_str in ("all", "balagh", "namoona", "jawadi", "anwar"):
                 edition = ed_str
+            elif ed_str in ("ur.anwar", "ur-anwar", "jara", "anwar-e-najaf", "anwar-ul-najaf"):
+                edition = "anwar"
+            elif ed_str in ("ur.jawadi", "ur-jawadi"):
+                edition = "jawadi"
             else:
                 if name == "search_verses":
-                    raise ValueError(f"Invalid edition '{ed_str}': must be one of 'all', 'balagh', 'namoona', 'jawadi'.")
+                    raise ValueError(f"Invalid edition '{ed_str}': must be one of 'all', 'balagh', 'namoona', 'jawadi', 'anwar'.")
                 edition = "all"
 
             if not query:
@@ -1244,6 +1282,7 @@ def execute_tool(name, args):
                 }
 
             jawadi_loader.ensure_loaded(conn, db_path=DB_PATH)
+            anwar_loader.ensure_loaded(conn, db_path=DB_PATH)
             pattern = f"%{query}%"
             norm_q = normalize_arabic(query)
             norm_pattern = f"%{norm_q}%" if norm_q else pattern
@@ -1251,11 +1290,67 @@ def execute_tool(name, args):
 
             cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='verses'")
             has_verses_table = bool(cur.fetchone())
+            cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='translation_anwar'")
+            has_anwar_table = bool(cur.fetchone())
 
             surah_sql = " AND j.surah = ? " if (surah_filter and edition == "jawadi") else ""
+            surah_sql_a = " AND a.surah = ? " if (surah_filter and edition == "anwar") else ""
             surah_sql_v = " AND v.surah = ? " if surah_filter else ""
 
-            if edition == "jawadi":
+            if edition == "anwar" and has_anwar_table:
+                params = [pattern, pattern, pattern, norm_pattern, norm_pattern, pattern]
+                if surah_filter:
+                    params.append(surah_filter)
+                if has_verses_table:
+                    cur.execute(
+                        f"""
+                        SELECT a.verse_key, a.surah, a.ayah, a.text AS trans_anwar,
+                               COALESCE(NULLIF(q.text, ''), NULLIF(v.arabic, ''), '') AS arabic,
+                               COALESCE(v.trans_en, '') AS trans_en,
+                               COALESCE(v.trans_balagh, '') AS trans_balagh,
+                               COALESCE(v.trans_namoona, '') AS trans_namoona,
+                               COALESCE(j.text, '') AS trans_jawadi
+                        FROM translation_anwar a
+                        LEFT JOIN quran_text_tanzil q ON q.verse_key = a.verse_key
+                        LEFT JOIN verses v ON v.verse_key = a.verse_key
+                        LEFT JOIN translation_jawadi j ON j.verse_key = a.verse_key
+                        WHERE (a.text LIKE ? OR q.text LIKE ? OR v.arabic LIKE ?
+                           OR NORM_AR(q.text) LIKE ? OR NORM_AR(v.arabic) LIKE ?
+                           OR v.trans_en LIKE ?) {surah_sql_a}
+                        ORDER BY a.surah ASC, a.ayah ASC
+                        LIMIT 20
+                        """,
+                        tuple(params),
+                    )
+                else:
+                    params_no_v = [pattern, pattern, norm_pattern]
+                    if surah_filter:
+                        params_no_v.append(surah_filter)
+                    cur.execute(
+                        f"""
+                        SELECT a.verse_key, a.surah, a.ayah, a.text AS trans_anwar,
+                               COALESCE(q.text, '') AS arabic, '' AS trans_en,
+                               '' AS trans_balagh, '' AS trans_namoona, '' AS trans_jawadi
+                        FROM translation_anwar a
+                        LEFT JOIN quran_text_tanzil q ON q.verse_key = a.verse_key
+                        WHERE (a.text LIKE ? OR q.text LIKE ? OR NORM_AR(q.text) LIKE ?) {surah_sql_a}
+                        ORDER BY a.surah ASC, a.ayah ASC
+                        LIMIT 20
+                        """,
+                        tuple(params_no_v),
+                    )
+                for r in cur.fetchall():
+                    matches.append(
+                        {
+                            "verse_key": r["verse_key"],
+                            "surah": r["surah"],
+                            "ayah": r["ayah"],
+                            "arabic": r["arabic"] or "",
+                            "anwar": r["trans_anwar"],
+                            "english": r["trans_en"] or "",
+                        }
+                    )
+            elif edition == "jawadi":
                 params = [pattern, pattern, pattern, norm_pattern, norm_pattern, pattern]
                 if surah_filter:
                     params.append(surah_filter)
@@ -1307,35 +1402,69 @@ def execute_tool(name, args):
                         }
                     )
             elif has_verses_table:
-                params = [
-                    pattern, pattern,
-                    norm_pattern, norm_pattern,
-                    pattern, pattern,
-                    pattern, pattern,
-                    pattern, pattern, pattern,
-                ]
-                if surah_filter:
-                    params.append(surah_filter)
-                cur.execute(
-                    f"""
-                    SELECT v.surah, v.ayah, v.verse_key,
-                           COALESCE(NULLIF(q.text, ''), NULLIF(v.arabic, ''), '') AS arabic,
-                           v.trans_balagh, v.trans_namoona, v.trans_en,
-                           j.text AS trans_jawadi
-                    FROM verses v
-                    LEFT JOIN quran_text_tanzil q ON q.verse_key = v.verse_key
-                    LEFT JOIN translation_jawadi j ON j.verse_key = v.verse_key
-                    WHERE (v.arabic LIKE ? OR q.text LIKE ?
-                       OR NORM_AR(q.text) LIKE ? OR NORM_AR(v.arabic) LIKE ?
-                       OR v.trans_balagh LIKE ? OR v.trans_namoona LIKE ?
-                       OR v.trans_en LIKE ? OR j.text LIKE ?
-                       OR v.footnotes_balagh LIKE ? OR v.tafseer_namoona LIKE ? OR v.tafseer_kauthar LIKE ?)
-                       {surah_sql_v}
-                    ORDER BY v.surah ASC, v.ayah ASC
-                    LIMIT 20
-                    """,
-                    tuple(params),
-                )
+                if has_anwar_table:
+                    params = [
+                        pattern, pattern,
+                        norm_pattern, norm_pattern,
+                        pattern, pattern,
+                        pattern, pattern, pattern,
+                        pattern, pattern, pattern,
+                    ]
+                    if surah_filter:
+                        params.append(surah_filter)
+                    cur.execute(
+                        f"""
+                        SELECT v.surah, v.ayah, v.verse_key,
+                               COALESCE(NULLIF(q.text, ''), NULLIF(v.arabic, ''), '') AS arabic,
+                               v.trans_balagh, v.trans_namoona, v.trans_en,
+                               j.text AS trans_jawadi,
+                               a.text AS trans_anwar
+                        FROM verses v
+                        LEFT JOIN quran_text_tanzil q ON q.verse_key = v.verse_key
+                        LEFT JOIN translation_jawadi j ON j.verse_key = v.verse_key
+                        LEFT JOIN translation_anwar a ON a.verse_key = v.verse_key
+                        WHERE (v.arabic LIKE ? OR q.text LIKE ?
+                           OR NORM_AR(q.text) LIKE ? OR NORM_AR(v.arabic) LIKE ?
+                           OR v.trans_balagh LIKE ? OR v.trans_namoona LIKE ?
+                           OR v.trans_en LIKE ? OR j.text LIKE ? OR a.text LIKE ?
+                           OR v.footnotes_balagh LIKE ? OR v.tafseer_namoona LIKE ? OR v.tafseer_kauthar LIKE ?)
+                           {surah_sql_v}
+                        ORDER BY v.surah ASC, v.ayah ASC
+                        LIMIT 20
+                        """,
+                        tuple(params),
+                    )
+                else:
+                    params = [
+                        pattern, pattern,
+                        norm_pattern, norm_pattern,
+                        pattern, pattern,
+                        pattern, pattern,
+                        pattern, pattern, pattern,
+                    ]
+                    if surah_filter:
+                        params.append(surah_filter)
+                    cur.execute(
+                        f"""
+                        SELECT v.surah, v.ayah, v.verse_key,
+                               COALESCE(NULLIF(q.text, ''), NULLIF(v.arabic, ''), '') AS arabic,
+                               v.trans_balagh, v.trans_namoona, v.trans_en,
+                               j.text AS trans_jawadi,
+                               '' AS trans_anwar
+                        FROM verses v
+                        LEFT JOIN quran_text_tanzil q ON q.verse_key = v.verse_key
+                        LEFT JOIN translation_jawadi j ON j.verse_key = v.verse_key
+                        WHERE (v.arabic LIKE ? OR q.text LIKE ?
+                           OR NORM_AR(q.text) LIKE ? OR NORM_AR(v.arabic) LIKE ?
+                           OR v.trans_balagh LIKE ? OR v.trans_namoona LIKE ?
+                           OR v.trans_en LIKE ? OR j.text LIKE ?
+                           OR v.footnotes_balagh LIKE ? OR v.tafseer_namoona LIKE ? OR v.tafseer_kauthar LIKE ?)
+                           {surah_sql_v}
+                        ORDER BY v.surah ASC, v.ayah ASC
+                        LIMIT 20
+                        """,
+                        tuple(params),
+                    )
                 for r in cur.fetchall():
                     item = {
                         "verse_key": r["verse_key"],
@@ -1348,6 +1477,8 @@ def execute_tool(name, args):
                     }
                     if edition in ("all", "jawadi") and r["trans_jawadi"]:
                         item["jawadi"] = r["trans_jawadi"]
+                    if edition in ("all", "anwar") and r["trans_anwar"]:
+                        item["anwar"] = r["trans_anwar"]
                     matches.append(item)
 
             # Semantic fallback via upstream if lexical search yielded < 3 matches on multi-word/conceptual query
@@ -1373,6 +1504,7 @@ def execute_tool(name, args):
                                         "ayah": a_n,
                                         "arabic": b["arabic"],
                                         "jawadi": b["translation_jawadi"],
+                                        "anwar": b["translation_anwar"],
                                         "balagh": b["translation_balagh"],
                                         "namoona": b["translation_namoona"],
                                         "english": b["english"],
@@ -1399,18 +1531,30 @@ def execute_tool(name, args):
                             "surah": s_n,
                             "ayah": a_n,
                             "arabic": m.get("arabic", ""),
-                            "text": m.get("jawadi") or m.get("balagh") or m.get("namoona") or m.get("english", ""),
+                            "text": (
+                                m.get("anwar") if edition == "anwar" else
+                                (m.get("jawadi") or m.get("anwar") or m.get("balagh") or m.get("namoona") or m.get("english", ""))
+                            ),
                             "translations": {
                                 "jawadi": m.get("jawadi", ""),
+                                "anwar": m.get("anwar", ""),
                                 "balagh": m.get("balagh", ""),
                                 "namoona": m.get("namoona", ""),
                                 "english": m.get("english", ""),
                             },
                             "edition": {
-                                "edition_id": "ur.jawadi",
-                                "name": "Allama Syed Zeeshan Haider Jawadi & Shia Translations",
-                                "author": "Allama Jawadi / Sheikh Mohsin Ali Najafi / Maulana Safdar Hussain Najafi",
-                                "lang": "ur/en",
+                                "edition_id": "ur.anwar" if edition == "anwar" else "ur.jawadi",
+                                "name": (
+                                    "ترجمہ تفسیر انوار النجف (Allama Hussain Bakhsh Jara)"
+                                    if edition == "anwar"
+                                    else "Allama Jawadi, Anwar-ul-Najaf & Shia Translations"
+                                ),
+                                "author": (
+                                    "Allama Hussain Bakhsh Jara"
+                                    if edition == "anwar"
+                                    else "Allama Jawadi / Allama Hussain Bakhsh Jara / Sheikh Mohsin Ali Najafi / Maulana Safdar Hussain Najafi"
+                                ),
+                                "lang": "ur" if edition == "anwar" else "ur/en",
                             },
                             "citation_url": f"https://www.tafseerenamoona.net/surahs/{s_n}#ayah-{a_n}",
                             "relevance_score": m.get("relevance_score", round(max(0.5, 1.0 - (idx - 1) * 0.02), 4)),
@@ -1430,6 +1574,10 @@ def execute_tool(name, args):
                                 {
                                     "edition": {"id": "ur.jawadi", "name": "Allama Jawadi", "lang": "ur"},
                                     "text": m.get("jawadi", ""),
+                                },
+                                {
+                                    "edition": {"id": "ur.anwar", "name": "Tafsir Anwar-ul-Najaf (Allama Hussain Bakhsh Jara)", "lang": "ur"},
+                                    "text": m.get("anwar", ""),
                                 },
                                 {
                                     "edition": {"id": "balagh", "name": "Balagh ul Quran", "lang": "ur"},
@@ -1452,6 +1600,8 @@ def execute_tool(name, args):
             sources = {"arabic": jawadi_loader.ARABIC_ATTRIBUTION}
             if edition in ("all", "jawadi"):
                 sources["jawadi"] = jawadi_loader.ATTRIBUTION
+            if edition in ("all", "anwar"):
+                sources["anwar"] = anwar_loader.ATTRIBUTION
 
             return {
                 "query": query,
@@ -1637,6 +1787,7 @@ def execute_tool(name, args):
         # ------------------------------------------------------------------
         elif name == "fetch_word_morphology":
             jawadi_loader.ensure_loaded(conn, db_path=DB_PATH)
+            anwar_loader.ensure_loaded(conn, db_path=DB_PATH)
             up_parsed, _ = _call_upstream_quran_ai("fetch_word_morphology", args)
             if isinstance(up_parsed, dict) and up_parsed.get("words"):
                 ak = up_parsed.get("ayah_key") or args.get("ayah_key")
@@ -1646,6 +1797,7 @@ def execute_tool(name, args):
                     up_parsed["arabic"] = b["arabic"]
                     up_parsed["shia_translations"] = {
                         "translation_jawadi": b["translation_jawadi"],
+                        "translation_anwar": b["translation_anwar"],
                         "translation_balagh": b["translation_balagh"],
                         "translation_namoona": b["translation_namoona"],
                         "english": b["english"],
@@ -1700,6 +1852,7 @@ def execute_tool(name, args):
                 "words": words_out,
                 "shia_translations": {
                     "translation_jawadi": b["translation_jawadi"],
+                    "translation_anwar": b["translation_anwar"],
                     "translation_balagh": b["translation_balagh"],
                     "translation_namoona": b["translation_namoona"],
                     "english": b["english"],
@@ -1712,6 +1865,7 @@ def execute_tool(name, args):
         # ------------------------------------------------------------------
         elif name == "fetch_word_paradigm":
             jawadi_loader.ensure_loaded(conn, db_path=DB_PATH)
+            anwar_loader.ensure_loaded(conn, db_path=DB_PATH)
             up_parsed, _ = _call_upstream_quran_ai("fetch_word_paradigm", args)
             if isinstance(up_parsed, dict) and ("paradigm" in up_parsed or "root" in up_parsed):
                 ak = (up_parsed.get("word") or {}).get("ayah_key") or args.get("ayah_key")
@@ -1721,6 +1875,7 @@ def execute_tool(name, args):
                     up_parsed["arabic"] = b["arabic"]
                     up_parsed["shia_translations"] = {
                         "translation_jawadi": b["translation_jawadi"],
+                        "translation_anwar": b["translation_anwar"],
                         "translation_balagh": b["translation_balagh"],
                         "translation_namoona": b["translation_namoona"],
                         "english": b["english"],
@@ -1752,6 +1907,7 @@ def execute_tool(name, args):
         # ------------------------------------------------------------------
         elif name == "fetch_word_concordance":
             jawadi_loader.ensure_loaded(conn, db_path=DB_PATH)
+            anwar_loader.ensure_loaded(conn, db_path=DB_PATH)
             up_parsed, _ = _call_upstream_quran_ai("fetch_word_concordance", args)
             if isinstance(up_parsed, dict) and ("results" in up_parsed or "word_results" in up_parsed):
                 for item in up_parsed.get("results") or []:
@@ -1762,6 +1918,7 @@ def execute_tool(name, args):
                             b = _fetch_shia_verse_bundle(conn, s_n, a_n)
                             item["arabic"] = b["arabic"]
                             item["translation_jawadi"] = b["translation_jawadi"]
+                            item["translation_anwar"] = b["translation_anwar"]
                             item["translation_balagh"] = b["translation_balagh"]
                             item["translation_namoona"] = b["translation_namoona"]
                             item["english"] = b["english"]
@@ -1805,6 +1962,7 @@ def execute_tool(name, args):
                         "verse_text": b["arabic"],
                         "arabic": b["arabic"],
                         "translation_jawadi": b["translation_jawadi"],
+                        "translation_anwar": b["translation_anwar"],
                         "translation_balagh": b["translation_balagh"],
                         "translation_namoona": b["translation_namoona"],
                         "english": b["english"],
@@ -1829,6 +1987,7 @@ def execute_tool(name, args):
         # ------------------------------------------------------------------
         elif name == "interactive_study":
             jawadi_loader.ensure_loaded(conn, db_path=DB_PATH)
+            anwar_loader.ensure_loaded(conn, db_path=DB_PATH)
             up_parsed, up_struct = _call_upstream_quran_ai("interactive_study", args)
             data_obj = up_struct or (up_parsed if isinstance(up_parsed, dict) else {})
 
@@ -1845,6 +2004,7 @@ def execute_tool(name, args):
                                     "verse_key": vk,
                                     "arabic": b["arabic"],
                                     "translation_jawadi": b["translation_jawadi"],
+                                    "translation_anwar": b["translation_anwar"],
                                     "translation_balagh": b["translation_balagh"],
                                     "translation_namoona": b["translation_namoona"],
                                     "english": b["english"],
@@ -1869,6 +2029,7 @@ def execute_tool(name, args):
                             "verse_key": b["verse_key"],
                             "arabic": b["arabic"],
                             "translation_jawadi": b["translation_jawadi"],
+                            "translation_anwar": b["translation_anwar"],
                             "translation_balagh": b["translation_balagh"],
                             "translation_namoona": b["translation_namoona"],
                             "english": b["english"],
@@ -2209,6 +2370,7 @@ class MCPHandler(BaseHTTPRequestHandler):
             surah_count = 0
             verse_count = 0
             jawadi_count = 0
+            anwar_count = 0
             try:
                 conn = get_db()
                 cur = conn.cursor()
@@ -2218,6 +2380,11 @@ class MCPHandler(BaseHTTPRequestHandler):
                 verse_count = cur.fetchone()[0]
                 cur.execute("SELECT COUNT(*) FROM translation_jawadi")
                 jawadi_count = cur.fetchone()[0]
+                try:
+                    cur.execute("SELECT COUNT(*) FROM translation_anwar")
+                    anwar_count = cur.fetchone()[0]
+                except Exception:
+                    pass
                 conn.close()
             except Exception:
                 pass
@@ -2233,7 +2400,8 @@ class MCPHandler(BaseHTTPRequestHandler):
                 "database": {
                     "surahs": surah_count,
                     "verses": verse_count,
-                    "jawadi_verses": jawadi_count
+                    "jawadi_verses": jawadi_count,
+                    "anwar_verses": anwar_count
                 },
                 "tools": [t["name"] for t in TOOLS],
                 "endpoints": {
@@ -2288,6 +2456,7 @@ class MCPHandler(BaseHTTPRequestHandler):
 
 def main():
     jawadi_loader.ensure_loaded(db_path=DB_PATH)
+    anwar_loader.ensure_loaded(db_path=DB_PATH)
     try:
         conn = sqlite3.connect(DB_PATH, timeout=20)
         builder.repair_and_sync_db(conn)

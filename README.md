@@ -1,4 +1,4 @@
-# Shia Quran & Tafseer MCP Server (`v1.3.0`)
+# Shia Quran & Tafseer MCP Server (`v1.4.0`)
 
 A high-performance Model Context Protocol (MCP) server providing the **complete 114 Surahs (6,236 verses)** of the Holy Quran with **verbatim Tanzil Simple v1.1 Arabic text**, verified Urdu & English translations, explanatory footnotes (*hawashi*), classical Shia Tafseer commentary, Arabic word morphology/paradigm/concordance tools, interactive Mushaf study, and structural metadata (including Ja‘fari *wājib* vs *mustaḥabb* Sajdah rulings).
 
@@ -16,6 +16,7 @@ Implements **100% of the 14-tool suite documented at [`mcp.quran.ai/documentatio
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `quran-simple` | Quran Text | **Tanzil Quran Text (Simple, v1.1)** | Tanzil Project | Arabic (`ar`) | [Tanzil.net](https://tanzil.net) (CC BY 3.0 Verbatim) |
 | `jawadi` (`ur.jawadi`) | Translation | **ترجمہ علامہ سید ذیشان حیدر جوادی** | Allama Syed Zeeshan Haider Jawadi | Urdu (`ur`) | [Tanzil.net](https://tanzil.net/trans/ur.jawadi) (CC BY-NC-ND 3.0) |
+| `anwar` (`ur.anwar`) | Translation | **ترجمہ تفسیر انوار النجف (Tafsir Anwar-ul-Najaf)** | Allama Hussain Bakhsh Jara (علامہ حسین بخش جاڑا) | Urdu (`ur`) | Tafsir Anwar-ul-Najaf fi Asrar al-Mushaf (Maktaba Anwar-ul-Najaf, Darya Khan) |
 | `balagh` | Translation & Hawashi | **بلاغ القرآن (Balagh ul Quran)** | Allama Sheikh Mohsin Ali Najafi | Urdu (`ur`) | [balaghulquran.com](https://www.balaghulquran.com) |
 | `namoona` | Translation | **ترجمہ تفسیر نمونہ** | Maulana Syed Safdar Hussain Najafi | Urdu (`ur`) | [tafseerenamoona.net](https://www.tafseerenamoona.net) |
 | `en.yusufali-shakir` | Translation | **English Translation** | Abdullah Yusuf Ali & M. H. Shakir | English (`en`) | [tafseerenamoona.net](https://www.tafseerenamoona.net) |
@@ -40,9 +41,9 @@ Implements **100% of the 14-tool suite documented at [`mcp.quran.ai/documentatio
 | **`fetch_tafsir`** | `ayahs` (str/list), `surah`, `ayah`, `editions` / `source` (`"all"` \| `"kauthar"` \| `"namoona"`), `continuation`, `grounding_nonce` | Fetch full Shia Tafsir blocks (*Tafseer al-Kauthar* & *Tafseer e Namoona*, auto-resolving grouped Namoona ranges) for single verses, ranges, or lists. |
 | **`fetch_tafseer`** | `surah`, `ayah`, `ayahs`, `source` (`"all"` \| `"kauthar"` \| `"namoona"`) | Classic Shia MCP alias for `fetch_tafsir`. |
 | **`search_tafsir`** | `query`, `editions`, `surah`, `ayahs`, `include_ayah_text`, `intent`, `continuation`, `grounding_nonce` | Search Shia commentary content (*Al-Kauthar*, *Balagh* footnotes, and *Tafseer e Namoona*) by topic or phrase. |
-| **`fetch_translation`** | `ayahs` (str/list), `surah`, `ayah`, `editions` / `edition` (`"all"` \| `"jawadi"` \| `"balagh"` \| `"namoona"` \| `"en"` \| `"ur"`) | Fetch verbatim Tanzil Arabic text with Jawadi, Balagh ul Quran, Namoona, and English translations. |
-| **`search_translation`** | `query`, `surah`, `editions`, `intent`, `continuation`, `grounding_nonce` | Search translation text directly across Jawadi, Balagh, Namoona, and English editions. |
-| **`search_verses`** | `query` (req), `edition` (`"all"` \| `"jawadi"` \| `"balagh"` \| `"namoona"`), `surah` (opt) | Diacritics-insensitive Arabic (`NORM_AR`) and full-text Urdu/English translation & commentary search. |
+| **`fetch_translation`** | `ayahs` (str/list), `surah`, `ayah`, `editions` / `edition` (`"all"` \| `"jawadi"` \| `"anwar"` \| `"balagh"` \| `"namoona"` \| `"en"` \| `"ur"`) | Fetch verbatim Tanzil Arabic text with Jawadi, Anwar-ul-Najaf (Allama Hussain Bakhsh Jara), Balagh ul Quran, Namoona, and English translations. |
+| **`search_translation`** | `query`, `surah`, `editions`, `intent`, `continuation`, `grounding_nonce` | Search translation text directly across Jawadi, Anwar-ul-Najaf, Balagh, Namoona, and English editions. |
+| **`search_verses`** | `query` (req), `edition` (`"all"` \| `"jawadi"` \| `"anwar"` \| `"balagh"` \| `"namoona"`), `surah` (opt) | Diacritics-insensitive Arabic (`NORM_AR`) and full-text Urdu/English translation & commentary search. |
 
 ### Group 3: Word Study (`#word-study`)
 | Tool | Parameters | Description |
