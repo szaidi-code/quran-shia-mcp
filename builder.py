@@ -11,6 +11,11 @@ Sources:
 2. Balagh ul Quran (balaghulquran.com) — All 114 Surahs:
    - Balagh ul Quran explanatory footnotes (حواشی)
    - Tafseer al-Kauthar (الکوثر فی تفسیر القرآن) commentary
+3. Tanzil.net — All 114 Surahs:
+   - Canonical Tanzil Simple v1.1 Arabic text (quran-simple)
+   - Allama Syed Zeeshan Haider Jawadi Urdu translation (ur.jawadi)
+4. Tafsir Anwar-ul-Najaf fi Asrar al-Mushaf — All 114 Surahs:
+   - Allama Hussain Bakhsh Jara Urdu translation (ur.anwar)
 """
 import sys
 import sqlite3
@@ -23,6 +28,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import jawadi_loader
+import anwar_loader
 
 DB_PATH = Path(__file__).parent / "quran_shia.db"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
@@ -270,8 +276,9 @@ def fetch_complete_surah(surah_num):
 
 
 def repair_and_sync_db(conn):
-    """Ensures Tanzil Arabic & Jawadi tables are loaded, repairs any RSC pointer artifacts, and syncs verses.arabic."""
+    """Ensures Tanzil Arabic, Jawadi, and Anwar-ul-Najaf tables are loaded, repairs any RSC pointer artifacts, and syncs verses.arabic."""
     j_count = jawadi_loader.ensure_loaded(conn)
+    anwar_loader.ensure_loaded(conn)
     cur = conn.cursor()
     cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='verses'")
     if not cur.fetchone():
@@ -425,6 +432,10 @@ def main():
     j_count = jawadi_loader.load(conn)
     print(f"Loaded {j_count} Jawadi translation verses.")
 
+    print("Loading Allama Hussain Bakhsh Jara Anwar-ul-Najaf translation (ur.anwar)...")
+    a_count = anwar_loader.load(conn)
+    print(f"Loaded {a_count} Anwar-ul-Najaf translation verses.")
+
     cur.execute("PRAGMA journal_mode=DELETE")
     cur.execute("VACUUM")
     conn.commit()
@@ -432,7 +443,7 @@ def main():
     size_mb = DB_PATH.stat().st_size / (1024 * 1024)
     print(
         f"Completed in {time.time() - t_start:.1f}s! "
-        f"All 114 Surahs ({total_verses} verses + {j_count} Jawadi verses) stored in {DB_PATH} ({size_mb:.2f} MB)."
+        f"All 114 Surahs ({total_verses} verses + {j_count} Jawadi + {a_count} Anwar-ul-Najaf verses) stored in {DB_PATH} ({size_mb:.2f} MB)."
     )
 
 

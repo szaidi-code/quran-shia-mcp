@@ -829,7 +829,7 @@
 <nav class="nav-header">
   <a href="/" class="nav-brand">
     <span>SHIA QURAN MCP</span>
-    <span class="nav-badge" id="status-badge">v1.3.0 • 114 Surahs • 17 Tools Live</span>
+    <span class="nav-badge" id="status-badge">v1.4.0 • 114 Surahs • 17 Tools Live</span>
   </a>
   <div class="nav-links">
     <a onclick="activateTab('explorer')">Live Explorer</a>
@@ -848,14 +848,14 @@
   <div class="hero-eyebrow">Model Context Protocol Server</div>
   <h1>Scholarly Shia Quran &amp; Tafseer</h1>
   <p class="hero-desc">
-    Complete 114-Surah (6,236-verse) Arabic text, verified Urdu &amp; English translations, and classical Shia commentaries streamed directly into Claude, ChatGPT, Cursor, and Antigravity. Powered by <em>Allama Syed Zeeshan Haider Jawadi</em> (<a href="https://tanzil.net/trans/ur.jawadi" target="_blank" style="color:var(--gold-light);">Tanzil.net</a>), <em>Balagh ul Quran &amp; Tafseer al-Kauthar</em> (Allama Sheikh Mohsin Ali Najafi), and <em>Tafseer e Namoona</em> (Grand Ayatollah Naser Makarem Shirazi / Maulana Syed Safdar Hussain Najafi).
+    Complete 114-Surah (6,236-verse) Arabic text, verified Urdu &amp; English translations, and classical Shia commentaries streamed directly into Claude, ChatGPT, Cursor, and Antigravity. Powered by <em>Allama Syed Zeeshan Haider Jawadi</em> (<a href="https://tanzil.net/trans/ur.jawadi" target="_blank" style="color:var(--gold-light);">Tanzil.net</a>), <em>Tafsir Anwar-ul-Najaf</em> (Allama Hussain Bakhsh Jara), <em>Balagh ul Quran &amp; Tafseer al-Kauthar</em> (Allama Sheikh Mohsin Ali Najafi), and <em>Tafseer e Namoona</em> (Grand Ayatollah Naser Makarem Shirazi / Maulana Syed Safdar Hussain Najafi).
   </p>
 
   <div class="stats-row">
     <div class="stat-pill">Surahs Indexed: <strong id="stat-surahs">114 / 114</strong></div>
     <div class="stat-pill">Verses Indexed: <strong id="stat-verses">6,236</strong></div>
     <div class="stat-pill">Documented Tools: <strong>17 Tools (5 Groups)</strong></div>
-    <div class="stat-pill">Editions: <strong>Tanzil Arabic • Jawadi • Balagh • Namoona</strong></div>
+    <div class="stat-pill">Editions: <strong>Tanzil Arabic • Jawadi • Anwar-ul-Najaf • Balagh • Namoona</strong></div>
   </div>
 
   <div class="endpoint-pill-box">
@@ -1334,7 +1334,7 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
               <span class="tool-stat-pill">2 optional</span>
             </div>
           </div>
-          <p class="tool-desc">Fetch Quranic verses with verbatim Tanzil Simple v1.1 Arabic text (<code>quran-simple</code>) and Urdu/English translations from Allama Syed Zeeshan Haider Jawadi (<code>ur.jawadi</code>), Balagh ul Quran (Allama Sheikh Mohsin Ali Najafi), and Tafseer e Namoona (Maulana Syed Safdar Hussain Najafi).</p>
+          <p class="tool-desc">Fetch Quranic verses with verbatim Tanzil Simple v1.1 Arabic text (<code>quran-simple</code>) and Urdu/English translations from Allama Syed Zeeshan Haider Jawadi (<code>ur.jawadi</code>), Tafsir Anwar-ul-Najaf (Allama Hussain Bakhsh Jara, <code>ur.anwar</code>), Balagh ul Quran (Allama Sheikh Mohsin Ali Najafi), and Tafseer e Namoona (Maulana Syed Safdar Hussain Najafi).</p>
         </header>
         <div class="tool-panel-grid">
           <section class="panel-card">
@@ -1358,7 +1358,7 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
                 </tr>
                 <tr>
                   <td>edition</td>
-                  <td>"all" | "jawadi" | "balagh" | "namoona"</td>
+                  <td>"all" | "jawadi" | "anwar" | "balagh" | "namoona"</td>
                   <td><span class="badge badge-opt">optional</span><span class="default-val">default: "all"</span></td>
                   <td>Translation edition selector. Use <code>"all"</code> for all editions or select a single translator.</td>
                 </tr>
@@ -1374,9 +1374,9 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
               <tbody>
                 <tr><td>surah</td><td>int</td><td>Queried Surah number (1–114).</td></tr>
                 <tr><td>count</td><td>int</td><td>Number of verse objects returned.</td></tr>
-                <tr><td>verses</td><td>list[object]</td><td>Verse entries containing <code>verse_key</code>, <code>arabic</code>, <code>translation_jawadi</code>, <code>translation_balagh</code>, <code>footnotes_balagh</code>, <code>translation_namoona</code>, and <code>english</code>.</td></tr>
+                <tr><td>verses</td><td>list[object]</td><td>Verse entries containing <code>verse_key</code>, <code>arabic</code>, <code>translation_jawadi</code>, <code>translation_anwar</code>, <code>translation_balagh</code>, <code>footnotes_balagh</code>, <code>translation_namoona</code>, and <code>english</code>.</td></tr>
                 <tr><td>grounding_rules</td><td>str</td><td>Mandatory instruction to always display the verbatim <code>arabic</code> text visibly.</td></tr>
-                <tr><td>sources</td><td>object</td><td>Canonical Tanzil Arabic and Jawadi license/attribution metadata.</td></tr>
+                <tr><td>sources</td><td>object</td><td>Canonical Tanzil Arabic, Jawadi, and Anwar-ul-Najaf attribution metadata.</td></tr>
               </tbody>
             </table>
           </section>
@@ -1534,7 +1534,7 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
               <span class="tool-stat-pill">1 optional</span>
             </div>
           </div>
-          <p class="tool-desc">Search across all 6,236 verses by Arabic phrase (diacritics-insensitive and Alef-normalized, matching whether harakat/tashkeel are included or omitted), Urdu translations (Jawadi, Balagh, Namoona), English translations, footnotes, and Tafseer commentary.</p>
+          <p class="tool-desc">Search across all 6,236 verses by Arabic phrase (diacritics-insensitive and Alef-normalized, matching whether harakat/tashkeel are included or omitted), Urdu translations (Jawadi, Anwar-ul-Najaf, Balagh, Namoona), English translations, footnotes, and Tafseer commentary.</p>
         </header>
         <div class="tool-panel-grid">
           <section class="panel-card">
@@ -1552,7 +1552,7 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
                 </tr>
                 <tr>
                   <td>edition</td>
-                  <td>"all" | "jawadi" | "balagh" | "namoona"</td>
+                  <td>"all" | "jawadi" | "anwar" | "balagh" | "namoona"</td>
                   <td><span class="badge badge-opt">optional</span><span class="default-val">default: "all"</span></td>
                   <td>Filter search scope to a specific translation edition or search all editions.</td>
                 </tr>
@@ -1568,9 +1568,9 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
               <tbody>
                 <tr><td>query</td><td>str</td><td>Echo of the executed search query.</td></tr>
                 <tr><td>match_count</td><td>int</td><td>Number of matching verses returned (up to 20).</td></tr>
-                <tr><td>matches</td><td>list[object]</td><td>Matching verse objects with <code>verse_key</code>, <code>arabic</code>, <code>jawadi</code>, <code>balagh</code>, <code>namoona</code>, and <code>english</code>.</td></tr>
+                <tr><td>matches</td><td>list[object]</td><td>Matching verse objects with <code>verse_key</code>, <code>arabic</code>, <code>jawadi</code>, <code>anwar</code>, <code>balagh</code>, <code>namoona</code>, and <code>english</code>.</td></tr>
                 <tr><td>grounding_rules</td><td>str</td><td>Mandatory instruction to always display the verbatim <code>arabic</code> text visibly.</td></tr>
-                <tr><td>sources</td><td>object</td><td>Attribution metadata for Arabic and Jawadi texts.</td></tr>
+                <tr><td>sources</td><td>object</td><td>Attribution metadata for Arabic, Jawadi, and Anwar-ul-Najaf texts.</td></tr>
               </tbody>
             </table>
           </section>
@@ -1676,7 +1676,7 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
               <div class="code-label">Structured response</div>
               <button class="copy-code-btn" onclick="copySnippet('ex-resp-editions')">copy</button>
               <pre id="ex-resp-editions">{
-  "count": 7,
+  "count": 8,
   "edition_type": "all",
   "editions": [
     {
@@ -1692,6 +1692,13 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
       "lang": "ur",
       "name": "ترجمہ علامہ سید ذیشان حیدر جوادی",
       "author": "Allama Syed Zeeshan Haider Jawadi"
+    },
+    {
+      "edition_id": "ur.anwar",
+      "edition_type": "translation",
+      "lang": "ur",
+      "name": "ترجمہ تفسیر انوار النجف (Tafsir Anwar-ul-Najaf)",
+      "author": "Allama Hussain Bakhsh Jara (علامہ حسین بخش جاڑا)"
     }
   ]
 }</pre>
@@ -1770,7 +1777,7 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
             <h3><a href="#search_quran">search_quran</a></h3>
             <div class="tool-stats"><span class="tool-stat-pill">0 required</span><span class="tool-stat-pill">6 optional</span></div>
           </div>
-          <p class="tool-desc">Search semantically and lexically across Quran Arabic text (diacritics-insensitive) with optional Shia and English translations attached (<code>jawadi</code>, <code>balagh</code>, <code>namoona</code>, <code>en</code>).</p>
+          <p class="tool-desc">Search semantically and lexically across Quran Arabic text (diacritics-insensitive) with optional Shia and English translations attached (<code>jawadi</code>, <code>anwar</code>, <code>balagh</code>, <code>namoona</code>, <code>en</code>).</p>
         </header>
         <div class="tool-panel-grid">
           <section class="panel-card">
@@ -1780,7 +1787,7 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
               <tbody>
                 <tr><td>query</td><td>str</td><td><span class="badge badge-opt">optional</span></td><td>Search query in Arabic, Urdu, or English.</td></tr>
                 <tr><td>surah</td><td>int | null</td><td><span class="badge badge-opt">optional</span></td><td>Optional Surah number (1–114) filter.</td></tr>
-                <tr><td>translations</td><td>str | list</td><td><span class="badge badge-opt">optional</span></td><td><code>"auto"</code>, <code>"all"</code>, <code>"jawadi"</code>, <code>"balagh"</code>, <code>"namoona"</code>, or <code>"en"</code>.</td></tr>
+                <tr><td>translations</td><td>str | list</td><td><span class="badge badge-opt">optional</span></td><td><code>"auto"</code>, <code>"all"</code>, <code>"jawadi"</code>, <code>"anwar"</code>, <code>"balagh"</code>, <code>"namoona"</code>, or <code>"en"</code>.</td></tr>
                 <tr><td>intent</td><td>str | null</td><td><span class="badge badge-opt">optional</span></td><td>Optional search intent label.</td></tr>
                 <tr><td>continuation</td><td>str | null</td><td><span class="badge badge-opt">optional</span></td><td>Optional pagination continuation token.</td></tr>
                 <tr><td>grounding_nonce</td><td>str | null</td><td><span class="badge badge-opt">optional</span></td><td>Optional grounding acknowledgment nonce.</td></tr>
@@ -1854,7 +1861,7 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
             <h3><a href="#search_translation">search_translation</a></h3>
             <div class="tool-stats"><span class="tool-stat-pill">0 required</span><span class="tool-stat-pill">6 optional</span></div>
           </div>
-          <p class="tool-desc">Search translation text directly across Allama Jawadi (<code>ur.jawadi</code>), Balagh ul Quran, Tafseer e Namoona, and English translations with edition and Surah filtering.</p>
+          <p class="tool-desc">Search translation text directly across Allama Jawadi (<code>ur.jawadi</code>), Tafsir Anwar-ul-Najaf (<code>ur.anwar</code>, Allama Hussain Bakhsh Jara), Balagh ul Quran, Tafseer e Namoona, and English translations with edition and Surah filtering.</p>
         </header>
       </article>
 
@@ -1971,6 +1978,14 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
             <td><a href="https://tanzil.net/trans/ur.jawadi" target="_blank" style="color:var(--cyan);">Tanzil.net</a> (CC BY-NC-ND 3.0)</td>
           </tr>
           <tr>
+            <td><span class="edition-pill" onclick="copyText('anwar')" title="Click to copy">anwar</span></td>
+            <td>Translation</td>
+            <td>ترجمہ تفسیر انوار النجف (<code>ur.anwar</code>)</td>
+            <td>Allama Hussain Bakhsh Jara (علامہ حسین بخش جاڑا)</td>
+            <td><code>ur</code></td>
+            <td>Tafsir Anwar-ul-Najaf fi Asrar al-Mushaf (Maktaba Anwar-ul-Najaf, Darya Khan)</td>
+          </tr>
+          <tr>
             <td><span class="edition-pill" onclick="copyText('balagh')" title="Click to copy">balagh</span></td>
             <td>Translation &amp; Hawashi</td>
             <td>بلاغ القرآن (Balagh ul Quran)</td>
@@ -2029,7 +2044,7 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
         </div>
         <div class="troubleshoot-card">
           <h4>Selecting a specific translation or Tafseer</h4>
-          <p>Pass <code>edition="jawadi"</code>, <code>"balagh"</code>, or <code>"namoona"</code> to <code>fetch_translation</code>, or pass <code>source="kauthar"</code> or <code>"namoona"</code> to <code>fetch_tafseer</code>. Call <code>list_editions()</code> to inspect all IDs.</p>
+          <p>Pass <code>edition="jawadi"</code>, <code>"anwar"</code>, <code>"balagh"</code>, or <code>"namoona"</code> to <code>fetch_translation</code>, or pass <code>source="kauthar"</code> or <code>"namoona"</code> to <code>fetch_tafseer</code>. Call <code>list_editions()</code> to inspect all IDs.</p>
         </div>
         <div class="troubleshoot-card">
           <h4>Render free-tier wake-up</h4>
@@ -2044,9 +2059,10 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
       <ul class="notes-list">
         <li><strong>Verbatim Arabic Text</strong> Canonical Quranic Arabic is served from <strong>Tanzil Simple v1.1</strong> (<code>quran-simple</code>, <a href="https://tanzil.net" target="_blank" style="color:var(--cyan);">Tanzil.net</a>) under CC BY 3.0. Modifying or paraphrasing the Arabic text is strictly prohibited.</li>
         <li><strong>Allama Jawadi Urdu Translation</strong> Provided verbatim from <a href="https://tanzil.net/trans/ur.jawadi" target="_blank" style="color:var(--cyan);">Tanzil.net (ur.jawadi)</a> under CC BY-NC-ND 3.0 for non-commercial scholarly use with full attribution.</li>
+        <li><strong>Tafsir Anwar-ul-Najaf Urdu Translation</strong> Verbatim interlinear Urdu translation by <strong>Allama Hussain Bakhsh Jara (علامہ حسین بخش جاڑا)</strong> (<code>ur.anwar</code>) digitized from <em>Tafsir Anwar-ul-Najaf fi Asrar al-Mushaf</em> (Maktaba Anwar-ul-Najaf, Darya Khan, District Bhakkar).</li>
         <li><strong>Classical Shia Tafseer Corpus</strong> Combines <em>Balagh ul Quran &amp; Tafseer al-Kauthar</em> by Allama Sheikh Mohsin Ali Najafi (<a href="https://www.balaghulquran.com" target="_blank" style="color:var(--cyan);">balaghulquran.com</a>) and <em>Tafseer e Namoona</em> by Grand Ayatollah Naser Makarem Shirazi / Maulana Syed Safdar Hussain Najafi (<a href="https://www.tafseerenamoona.net" target="_blank" style="color:var(--cyan);">tafseerenamoona.net</a>).</li>
         <li><strong>Diacritics-Insensitive Arabic Search</strong> <code>search_verses</code> uses SQLite custom normalization (<code>NORM_AR</code>) so Arabic queries match accurately whether typed with full tashkeel/harakat or plain unvocalized letters.</li>
-        <li><strong>Release Profile</strong> This documentation describes the <strong>v1.3.0</strong> public tool profile for <a href="https://quran-shia-mcp.onrender.com/documentation" style="color:var(--gold-light);">quran-shia-mcp.onrender.com</a> (<a href="https://github.com/szaidi-code/quran-shia-mcp" target="_blank" style="color:var(--cyan);">GitHub Repository</a>).</li>
+        <li><strong>Release Profile</strong> This documentation describes the <strong>v1.4.0</strong> public tool profile for <a href="https://quran-shia-mcp.onrender.com/documentation" style="color:var(--gold-light);">quran-shia-mcp.onrender.com</a> (<a href="https://github.com/szaidi-code/quran-shia-mcp" target="_blank" style="color:var(--cyan);">GitHub Repository</a>).</li>
       </ul>
     </div>
   </div>
@@ -2153,6 +2169,12 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
       }
       const kauthar = res.tafseer_al_kauthar || {};
       const namoona = res.tafseer_e_namoona || {};
+      const anwarHtml = res.translation_anwar
+        ? `<div style="margin-bottom:12px;">
+            <div class="tafseer-badge">Tafsir Anwar-ul-Najaf (Allama Hussain Bakhsh Jara — علامہ حسین بخش جاڑا)</div>
+            <div class="urdu-text" lang="ur" dir="rtl">${escapeHtml(res.translation_anwar)}</div>
+          </div>`
+        : '';
       out.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <span style="color:var(--gold);font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;">Verse ${escapeHtml(res.verse_key)}</span>
@@ -2163,6 +2185,7 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
           <div class="tafseer-badge">Allama Syed Zeeshan Haider Jawadi (Tanzil.net)</div>
           <div class="urdu-text" lang="ur" dir="rtl">${escapeHtml(res.translation_jawadi)}</div>
         </div>
+        ${anwarHtml}
         <div style="margin-bottom:12px;">
           <div class="tafseer-badge">Balagh ul Quran (Allama Sheikh Mohsin Ali Najafi)</div>
           <div class="urdu-text" lang="ur" dir="rtl">${escapeHtml(res.translation_balagh)}</div>
