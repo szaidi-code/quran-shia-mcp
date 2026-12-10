@@ -1,0 +1,108 @@
+# Self-hosted deployment on the home K3s node, published to the internet with Tailscale Funnel.
+#
+# A Tailscale sidecar in the pod joins the tailnet as its own device "quran-mcp" (userspace
+# mode, state on a small PVC) and runs `tailscale funnel` to 127.0.0.1:8080, so the public URL is
+#   https://quran-mcp.<tailnet>.ts.net/mcp
+# No router ports, no Service/NodePort: the only way in is through the Funnel.
+#
+# Isolation: the NetworkPolicy denies all ingress to the pod and lets it reach only cluster DNS
+# and the public internet (private/LAN ranges are blocked), so a compromise of this public
+# endpoint cannot reach Gitea, the board, Proxmox or anything else on the LAN.
+#
+# First start: the sidecar prints a Tailscale login URL in its log
+#   kubectl -n quran-shia-mcp logs deploy/quran-shia-mcp -c tailscale
+# Approve it once (and disable key expiry for the device); state persists on the PVC.
+# Deploy/upgrade: deploy/deploy.sh <version>
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: quran-shia-mcp
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tailscale-state
+  namespace: quran-shia-mcp
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 64Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quran-shia-mcp
+  namespace: quran-shia-mcp
+  labels: { app: quran-shia-mcp }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }   # the tailscale state PVC is RWO
+  selector:
+    matchLabels: { app: quran-shia-mcp }
+  template:
+    metadata:
+      labels: { app: quran-shia-mcp }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: mcp-server
+          image: localhost/quran-shia-mcp:1.4.0   # imported with `k3s ctr images import`
+          imagePullPolicy: Never
+          env:
+            - { name: HOST, value: "127.0.0.1" }   # only the sidecar (same pod) can reach it
+            - { name: PORT, value: "8080" }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          readinessProbe:
+            exec: { command: ["python3", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=3)"] }
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            exec: { command: ["python3", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=3)"] }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 20m, memory: 48Mi }
+            limits: { memory: 256Mi }
+        - name: tailscale
+          image: docker.io/tailscale/tailscale:stable
+          securityContext: { runAsUser: 0, runAsGroup: 0 }   # owns its state dir; userspace, no NET_ADMIN
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              tailscaled --tun=userspace-networking --statedir=/var/lib/tailscale --socket=/tmp/ts.sock &
+              until tailscale --socket=/tmp/ts.sock status >/dev/null 2>&1 || tailscale --socket=/tmp/ts.sock status 2>&1 | grep -q "Logged out\|NeedsLogin"; do sleep 1; done
+              # waits as long as it takes for approval (login URL in this log); no-op once logged in
+              tailscale --socket=/tmp/ts.sock up --hostname=quran-mcp --timeout=0
+              tailscale --socket=/tmp/ts.sock funnel --bg --https 443 http://127.0.0.1:8080
+              wait
+          volumeMounts:
+            - { name: tailscale-state, mountPath: /var/lib/tailscale }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+      volumes:
+        - name: tailscale-state
+          persistentVolumeClaim: { claimName: tailscale-state }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: public-endpoint-isolation
+  namespace: quran-shia-mcp
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress: []          # nothing may connect in; Funnel traffic arrives over the sidecar's outbound tunnel
+  egress:
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]
