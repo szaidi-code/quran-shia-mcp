@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Shia Quran & Tafseer HTTP / SSE MCP Server (v1.4.0)
+Shia Quran & Tafseer HTTP / SSE MCP Server (v1.5.0)
 Supports both JSON-RPC via HTTP POST (Streamable HTTP) and Server-Sent Events (SSE).
 Implements the complete 14-tool suite from https://mcp.quran.ai/documentation#available-tools
 plus the 3 classic Shia Quran MCP tools (17 tools across 5 groups).
@@ -27,7 +27,7 @@ import anwar_loader
 DB_PATH = Path(os.environ.get("DB_PATH", Path(__file__).parent / "quran_shia.db"))
 PORT = int(os.environ.get("PORT", 8080))
 HOST = os.environ.get("HOST", "0.0.0.0")
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 SUPPORTED_PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 UPSTREAM_QURAN_AI_URL = os.environ.get("UPSTREAM_QURAN_AI_URL", "https://mcp.quran.ai")
 GROUNDING_NONCE = "quran-shia-grounding-v1.4"
@@ -179,7 +179,7 @@ TOOLS = [
                 "surah": {"type": "integer", "description": "Surah number (1-114) if 'ayahs' is not provided."},
                 "ayah": {"type": "integer", "description": "Ayah number within the Surah (default: 1) if 'ayahs' is not provided."},
                 "editions": {
-                    "description": "Tafsir edition selector(s): 'all', 'kauthar', 'namoona', or list (default: 'all')."
+                    "description": "Tafsir edition selector(s): 'all', 'kauthar', 'namoona', 'en-namoona', 'ur-namoona', or list (default: 'all')."
                 },
                 "source": {
                     "type": "string",
@@ -753,6 +753,31 @@ def _resolve_namoona_tafseer(conn, surah, ayah, raw_text):
     return raw_text
 
 
+def _namoona_languages(text):
+    """Decode the builder's bilingual separator without rewriting either text."""
+    text = text or ""
+    group = ""
+    if text.startswith("[Grouped commentary under "):
+        header, _, text = text.partition("\n\n")
+        group = header + "\n\n"
+    ur, sep, en = text.partition("\n\n---\n\n")
+    if not sep and not re.search(r"[\u0600-\u06ff]", text):
+        ur, en = "", text
+    return (group + ur if ur else ""), (group + en if en else "")
+
+
+def _namoona_english(bundle):
+    # The Namoona reader credits Yusuf Ali for its primary English translation.
+    # Keep the alternative Shakir translation and the commentary distinct.
+    primary, _, shakir = (bundle["english"] or "").partition("\n[Shakir]: ")
+    return {
+        "translation": primary,
+        "translator": "Abdullah Yusuf Ali",
+        "alternative_shakir": shakir,
+        "source_url": f"https://www.tafseerenamoona.net/surahs/{bundle['surah']}#ayah-{bundle['ayah']}",
+    }
+
+
 def _fetch_shia_verse_bundle(conn, surah, ayah):
     """Fetches a complete verse dictionary from quran_shia.db."""
     cur = conn.cursor()
@@ -1108,6 +1133,7 @@ def execute_tool(name, args):
                     entry["translation_anwar"] = b["translation_anwar"]
                     by_edition["anwar"].append({"ayah": vk, "arabic": b["arabic"], "text": b["translation_anwar"]})
                 if "en" in norm_eds:
+                    entry["namoona_english"] = _namoona_english(b)
                     by_edition["en"].append({"ayah": vk, "arabic": b["arabic"], "text": b["english"]})
                 results.append(entry)
 
@@ -1203,11 +1229,20 @@ def execute_tool(name, args):
                         }
                     )
                 if want_namoona:
+                    ur, en = _namoona_languages(b["tafseer_namoona"])
+                    content = b["tafseer_namoona"]
+                    if set(src_list) <= {"en", "en-namoona"}:
+                        content = en
+                    elif set(src_list) <= {"ur", "ur-namoona"}:
+                        content = ur
+                    item["namoona_english"] = _namoona_english(b)
                     n_obj = {
+                        "content_en": en,
+                        "content_ur": ur,
                         "author": "Ayatollah Naser Makarem Shirazi / Maulana Syed Safdar Hussain Najafi",
                         "source_url": f"https://www.tafseerenamoona.net/surahs/{s_num}#ayah-{a_num}",
                         "translation": b["translation_namoona"],
-                        "content": b["tafseer_namoona"] or b["translation_namoona"] or "Available in online edition.",
+                        "content": content,
                     }
                     item["tafseer_e_namoona"] = n_obj
                     results_by_ed["namoona"].append(
@@ -1641,7 +1676,7 @@ def execute_tool(name, args):
             raw_ed = args.get("editions") or "all"
             ed_list = [str(x).lower() for x in (raw_ed if isinstance(raw_ed, list) else [raw_ed])]
             want_kauthar = any(e in ("all", "kauthar", "balagh", "ur") for e in ed_list)
-            want_namoona = any(e in ("all", "namoona", "namoona-tafseer", "ur", "en") for e in ed_list)
+            want_namoona = any(e in ("all", "namoona", "namoona-tafseer", "ur", "en", "ur-namoona", "en-namoona") for e in ed_list)
             if not want_kauthar and not want_namoona:
                 want_kauthar = want_namoona = True
 
@@ -1678,12 +1713,21 @@ def execute_tool(name, args):
                 k_text = r["tafseer_kauthar"] or r["footnotes_balagh"] or ""
                 n_text = _resolve_namoona_tafseer(conn, s_n, a_n, r["tafseer_namoona"] or "")
 
+                lang = "ur/en"
+                if set(ed_list) <= {"en", "en-namoona"}:
+                    n_text = _namoona_languages(n_text)[1]
+                    lang = "en"
+                elif set(ed_list) == {"ur-namoona"}:
+                    n_text = _namoona_languages(n_text)[0]
+                    lang = "ur"
+                if lang != "ur/en" and query.lower() not in n_text.lower():
+                    continue
                 if want_namoona and n_text and (query.lower() in n_text.lower() or not k_text):
                     ed_meta = {
                         "edition_id": "namoona-tafseer",
                         "edition_name": "Tafseer e Namoona",
                         "author": "Grand Ayatollah Naser Makarem Shirazi / Maulana Syed Safdar Hussain Najafi",
-                        "lang": "ur/en",
+                        "lang": lang,
                     }
                     t_body = n_text
                     c_url = f"https://www.tafseerenamoona.net/surahs/{s_n}#ayah-{a_n}"
@@ -1715,8 +1759,8 @@ def execute_tool(name, args):
                 if len(results) >= 15:
                     break
 
-            # Supplement with upstream semantic tafsir discovery hydrated from Shia Tafseers in quran_shia.db
-            if len(results) < 5:
+            # A language-filtered request must never receive mixed-language fallback excerpts.
+            if len(results) < 5 and not set(ed_list) <= {"en", "en-namoona", "ur-namoona"}:
                 up_args = {"query": query}
                 if surah_filter:
                     up_args["surah"] = surah_filter

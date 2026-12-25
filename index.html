@@ -1003,7 +1003,7 @@
     <span class="brand-name">Shia Quran MCP</span>
   </a>
   <div class="nav-right">
-    <span class="nav-badge" id="status-badge">v1.4.0 • 114 Surahs • 17 Tools Live</span>
+    <span class="nav-badge" id="status-badge">v1.5.0 • 114 Surahs • 17 Tools Live</span>
     <div class="nav-links">
       <a class="active" onclick="activateTab('explorer')">Explorer</a>
       <a onclick="activateTab('claude')">Setup</a>
@@ -2045,7 +2045,7 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
                 <tr><td>ayahs</td><td>list[str]</td><td>Resolved verse keys.</td></tr>
                 <tr><td>arabic</td><td>str</td><td>Verbatim Tanzil Simple v1.1 Arabic text.</td></tr>
                 <tr><td>tafseer_al_kauthar</td><td>object</td><td>Full commentary and footnotes by Allama Sheikh Mohsin Ali Najafi.</td></tr>
-                <tr><td>tafseer_e_namoona</td><td>object</td><td>Full commentary by Grand Ayatollah Naser Makarem Shirazi.</td></tr>
+                <tr><td>tafseer_e_namoona</td><td>object</td><td>Use <code>content_en</code> and <code>content_ur</code> for separate English and Urdu commentary. The English verse translation is in <code>namoona_english.translation</code>.</td></tr>
                 <tr><td>results</td><td>object</td><td>Tafsir blocks keyed by edition identifier.</td></tr>
               </tbody>
             </table>
@@ -2270,7 +2270,7 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
         <li><strong>Tafsir Anwar-ul-Najaf Urdu Translation</strong> Verbatim interlinear Urdu translation by <strong>Allama Hussain Bakhsh Jara (علامہ حسین بخش جاڑا)</strong> (<code>ur.anwar</code>) digitized from <em>Tafsir Anwar-ul-Najaf fi Asrar al-Mushaf</em> (Maktaba Anwar-ul-Najaf, Darya Khan, District Bhakkar).</li>
         <li><strong>Classical Shia Tafseer Corpus</strong> Combines <em>Balagh ul Quran &amp; Tafseer al-Kauthar</em> by Allama Sheikh Mohsin Ali Najafi (<a href="https://www.balaghulquran.com" target="_blank" style="color:var(--cyan);">balaghulquran.com</a>) and <em>Tafseer e Namoona</em> by Grand Ayatollah Naser Makarem Shirazi / Maulana Syed Safdar Hussain Najafi (<a href="https://www.tafseerenamoona.net" target="_blank" style="color:var(--cyan);">tafseerenamoona.net</a>).</li>
         <li><strong>Diacritics-Insensitive Arabic Search</strong> <code>search_verses</code> uses SQLite custom normalization (<code>NORM_AR</code>) so Arabic queries match accurately whether typed with full tashkeel/harakat or plain unvocalized letters.</li>
-        <li><strong>Release Profile</strong> This documentation describes the <strong>v1.4.0</strong> public tool profile for <a href="https://quran-shia-mcp.onrender.com/documentation" style="color:var(--gold-light);">quran-shia-mcp.onrender.com</a> (<a href="https://github.com/szaidi-code/quran-shia-mcp" target="_blank" style="color:var(--cyan);">GitHub Repository</a>).</li>
+        <li><strong>Release Profile</strong> This documentation describes the <strong>v1.5.0</strong> public tool profile for <a href="https://quran-shia-mcp.onrender.com/documentation" style="color:var(--gold-light);">quran-shia-mcp.onrender.com</a> (<a href="https://github.com/szaidi-code/quran-shia-mcp" target="_blank" style="color:var(--cyan);">GitHub Repository</a>).</li>
       </ul>
     </div>
   </div>
@@ -2390,6 +2390,7 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
       }
       const kauthar = res.tafseer_al_kauthar || {};
       const namoona = res.tafseer_e_namoona || {};
+      const reader = res.namoona_english || {};
       const anwarHtml = res.translation_anwar
         ? `<div style="margin-bottom:12px;">
             <div class="tafseer-badge">Tafsir Anwar-ul-Najaf (Allama Hussain Bakhsh Jara — علامہ حسین بخش جاڑا)</div>
@@ -2402,6 +2403,15 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
           <span style="color:var(--text-muted);font-size:12px;">Live MCP Response • Tanzil Simple v1.1</span>
         </div>
         <div class="arabic-text" lang="ar" dir="rtl">${escapeHtml(res.arabic)}</div>
+        <div style="margin-bottom:12px;">
+          <div class="tafseer-badge">Tafseer-e-Namoona · English translation · ${escapeHtml(reader.translator || 'Abdullah Yusuf Ali')}</div>
+          <div lang="en" dir="ltr">${escapeHtml(reader.translation || res.english || '')}</div>
+          <a href="https://www.tafseerenamoona.net/surahs/${Number(surah)}#ayah-${Number(ayah)}" target="_blank" rel="noopener">Read the source ↗</a>
+        </div>
+        <details class="tafseer-section" open>
+          <summary class="tafseer-badge">Tafseer-e-Namoona · English commentary · Ayatollah Makarem Shirazi</summary>
+          <div class="tafseer-body" lang="en" dir="ltr" style="text-align:left;white-space:pre-wrap">${escapeHtml(namoona.content_en || 'English commentary unavailable for this ayah.')}</div>
+        </details>
         <div style="margin-bottom:12px;">
           <div class="tafseer-badge">Allama Syed Zeeshan Haider Jawadi (Tanzil.net)</div>
           <div class="urdu-text" lang="ur" dir="rtl">${escapeHtml(res.translation_jawadi)}</div>
@@ -2416,12 +2426,12 @@ URL:  https://quran-shia-mcp.onrender.com/mcp</pre>
           <div class="urdu-text" lang="ur" dir="rtl">${escapeHtml(res.translation_namoona)}</div>
         </div>
         <div style="margin-bottom:12px;">
-          <div class="tafseer-badge">English Translation</div>
-          <div style="font-size:14.5px;color:var(--text-primary);">${escapeHtml(res.english)}</div>
+          <div class="tafseer-badge">Alternate English translation · M. H. Shakir</div>
+          <div style="font-size:14.5px;color:var(--text-primary);">${escapeHtml(reader.alternative_shakir || 'No separate alternative listed.')}</div>
         </div>
         <div class="tafseer-section">
-          <div class="tafseer-badge">Tafseer e Namoona Commentary (Ayatollah Makarem Shirazi)</div>
-          <div class="tafseer-body">${escapeHtml(namoona.content)}</div>
+          <div class="tafseer-badge">Tafseer-e-Namoona · Urdu commentary (Ayatollah Makarem Shirazi)</div>
+          <div class="tafseer-body">${escapeHtml(namoona.content_ur || '')}</div>
         </div>
         <div class="tafseer-section">
           <div class="tafseer-badge">Tafseer al-Kauthar &amp; Footnotes (Allama Sheikh Mohsin Ali Najafi)</div>

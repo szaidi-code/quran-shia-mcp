@@ -1,4 +1,13 @@
-# Shia Quran & Tafseer MCP Server (`v1.4.0`)
+# Shia Quran & Tafseer MCP Server (`v1.5.0`)
+
+## English Tafseer-e-Namoona
+
+The explorer displays the English verse translation and English commentary separately. The verse translation follows the [Namoona reader](https://www.tafseerenamoona.net/surahs/42#ayah-5), which credits Abdullah Yusuf Ali. M. H. Shakir remains an alternative. The commentary is by Ayatollah Naser Makarem Shirazi.
+
+* Call `fetch_tafsir` or `fetch_tafseer` with `{"surah":42,"ayah":5,"source":"en-namoona"}` to select English. Use `ur-namoona` for Urdu.
+* Read `tafseer_e_namoona.content_en` or `content_ur` for a single language. The default `content` retains the existing bilingual text. Missing commentary stays empty instead of substituting a translation.
+* `fetch_translation` returns `namoona_english.translation`, `translator`, `alternative_shakir` and `source_url` with the default or English edition. The original combined `english` field remains available.
+
 
 A high-performance Model Context Protocol (MCP) server providing the **complete 114 Surahs (6,236 verses)** of the Holy Quran with **verbatim Tanzil Simple v1.1 Arabic text**, verified Urdu & English translations, explanatory footnotes (*hawashi*), classical Shia Tafseer commentary, Arabic word morphology/paradigm/concordance tools, interactive Mushaf study, and structural metadata (including Ja‘fari *wājib* vs *mustaḥabb* Sajdah rulings).
 
